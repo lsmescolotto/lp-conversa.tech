@@ -1,0 +1,107 @@
+<!-- %%[ SET @nomeApi = requestParameter("nomeApi") SET @emailApi =
+requestParameter("emailApi") SET @telefoneApi = requestParameter("telefoneApi")
+SET @aceitarComunicacaoApi = requestParameter("aceitarComunicacaoApi") SET
+@estadoApi = requestParameter("estadoApi") SET @cidadeApi =
+requestParameter("cidadeApi") SET @custoMensalApi =
+requestParameter("custoMensalApi") SET @dispositivoAcessoApi =
+requestParameter("dispositivoAcessoApi") ]%% -->
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="X-UA-Compatible" content="IE=edge" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Document</title>
+  </head>
+  <body>
+    <script runat="server">
+      Platform.Load("Core", "1");
+
+      try {
+        // parâmetros que vem do AMPscript (geralmente no amp faz um request para obter os campos que vem do fetch)
+        var nomeApi = Request.GetQueryStringParameter("nomeApi");
+        var emailApi = Request.GetQueryStringParameter("emailApi");
+        var telefoneApi = Request.GetQueryStringParameter("telefoneApi");
+        var aceitarComunicacaoApi = Request.GetQueryStringParameter(
+          "aceitarComunicacaoApi"
+        );
+        var estadoApi = Request.GetQueryStringParameter("estadoApi");
+        var cidadeApi = Request.GetQueryStringParameter("cidadeApi");
+        var custoMensalApi = Request.GetQueryStringParameter("custoMensalApi");
+        var dispositivoAcessoApi = Request.GetQueryStringParameter(
+          "dispositivoAcessoApi"
+        );
+
+        // link do endpoint da api
+        var authEndpoint =
+          "https://mcgkmvmw98sqsrqhy27n0m-kdyf0.auth.marketingcloudapis.com/";
+
+        // body para gerar o token
+        var payload = {
+          client_id: "sv1z7z5tktpge3qkx19u7wva",
+          client_secret: "49Swgtq415KbJM039NfMMlJt",
+          grant_type: "client_credentials",
+        };
+
+        // url e contentype para ir na requisição do token
+        var url = authEndpoint + "/v2/token";
+        var contentType = "application/json";
+
+        // envio do POST para gerar a requisição do token
+        var accessTokenRequest = HTTP.Post(
+          url,
+          contentType,
+          Stringify(payload)
+        );
+
+        // validação se a requisição anterior deu sucesso (status 200) e acesso ao objeto do token
+        if (accessTokenRequest.StatusCode == 200) {
+          var tokenResponse = Platform.Function.ParseJSON(
+            accessTokenRequest.Response[0]
+          );
+          var accessToken = tokenResponse.access_token;
+          var rest_instance_url = tokenResponse.rest_instance_url;
+        }
+
+        //Realizar o chamado da API para acionar o evento
+        if (email != null && accessToken != null) {
+          var headerNames = ["Authorization"];
+          var headerValues = ["Bearer " + accessToken];
+
+          var jsonBody = {
+            ContactKey: emailApi,
+            EventDefinitionKey: "APIEvent-a8e8b72a-e7e6-bf47-8466-02372508a357",
+            items: {
+              nomeApi: nomeApi,
+              emailApi: emailApi,
+              telefoneApi: telefoneApi,
+              aceitarComunicacaoApi: aceitarComunicacaoApi,
+              estadoApi: estadoApi,
+              cidadeApi: cidadeApi,
+              custoMensalApi: custoMensalApi,
+              dispositivoAcessoApi: dispositivoAcessoApi,
+            },
+          };
+
+          var requestUrl = rest_instance_url + "/interaction/v1/events";
+          var fireEntryEvent = HTTP.Post(
+            requestUrl,
+            contentType,
+            Stringify(jsonBody),
+            headerNames,
+            headerValues
+          );
+        }
+        Write(
+          ParseJSON('{"message":"Obrigado por se cadastrar","statusCode":200}')
+        );
+      } catch (error) {
+        Write(
+          ParseJSON(
+            '{"message":"Este Email já preencheu o formulário.","statusCode":400}'
+          )
+        );
+      }
+    </script>
+  </body>
+</html>
